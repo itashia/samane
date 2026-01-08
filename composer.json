@@ -7,10 +7,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "ariaieboy/filament-jalali": "^2.2",
+        "blade-ui-kit/blade-icons": "^1.8",
         "filament/filament": "^4.4",
+        "itashia/filament-edit-profile-jalali": "^2.0",
         "kavenegar/php": "^1.2",
         "laravel/framework": "^12.0",
+        "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
+        "league/flysystem-aws-s3-v3": "^3.30",
         "morilog/jalali": "^3.5",
         "predis/predis": "^3.3",
         "spatie/laravel-permission": "^6.24"

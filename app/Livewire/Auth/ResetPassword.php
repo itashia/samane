@@ -29,6 +29,43 @@ class ResetPassword extends Component
     {
         $this->validate();
 
+        $user = User::where('phone', $this->phone)->first();
+
+        if (!$user) {
+            $this->addError('phone', 'کاربری با این شماره تلفن یافت نشد');
+            return;
+        }
+
+        if ($user->is_banned) {
+            $this->addError('phone', 'حساب کاربری شما مسدود شده است');
+            return;
+        }
+
+        $allowedRoles = [
+            'super_admin',
+            'content_creator',
+            'operator',
+            'marketer',
+            'reservation_agent',
+            'supervisor',
+            'accountant',
+            'instructor',
+            'student_relations'
+        ];
+
+        $hasAllowedRole = false;
+        foreach ($allowedRoles as $role) {
+            if ($user->hasRole($role)) {
+                $hasAllowedRole = true;
+                break;
+            }
+        }
+
+        if (!$hasAllowedRole) {
+            $this->addError('phone', 'شما دسترسی لازم برای ورود به سیستم را ندارید');
+            return;
+        }
+
         $status = Password::reset(
             [
                 'phone' => $this->phone,
@@ -45,7 +82,7 @@ class ResetPassword extends Component
 
         if ($status == Password::PASSWORD_RESET) {
             $this->success = true;
-            session()->flash('message', 'رمز عبور با موفقیت بازیابی شد وارد شید');
+            session()->flash('message', 'رمز عبور با موفقیت بازیابی شد');
         } else {
             $this->addError('phone', 'اطلاعات وارد شده معتبر نیست');
         }

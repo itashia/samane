@@ -5,13 +5,8 @@ use App\Livewire\Auth\Login;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
 
-Route::get('/auth/login', Login::class)->name('login');
-Route::get('/auth/forgot-password', ForgotPassword::class)->name('password-request');
-Route::get('/auth/reset/{token}', ResetPassword::class)->name('password.reset');
-Route::get('/', function (){
-   if (auth()->check()) {
-       //TODO add
-   }else{
-       return redirect()->route('login');
-   }
+Route::middleware('guest')->prefix('auth')->group(function () {
+    Route::get('login', Login::class)->name('login');
+    Route::get('forgot-password', ForgotPassword::class)->name('password-request');
+    Route::get('reset-password/{token}', ResetPassword::class)->name('password.reset');
 });
