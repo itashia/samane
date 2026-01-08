@@ -1,0 +1,143 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: development
+    container_name: deltakonkur_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "90:8080"
+    environment:
+      COMPOSER_ALLOW_SUPERUSER: 1
+      COMPOSER_HOME: /tmp/composer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+      pusher:
+        condition: service_started
+    networks:
+      - deltakonkur_net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: deltakonkur_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: deltakonkur_db
+    ports:
+      - "5832:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - deltakonkur_net
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: deltakonkur_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: itarrshia@delta.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "8080:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - deltakonkur_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: deltakonkur_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - deltakonkur_net
+
+  redisinsight:
+    image: redislabs/redisinsight:latest
+    container_name: deltakonkur_redisinsight
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    networks:
+      - deltakonkur_net
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: deltakonkur_mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - deltakonkur_net
+
+  grafana:
+    image: grafana/grafana
+    container_name: deltakonkur_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    networks:
+      - deltakonkur_net
+  minio:
+    image: minio/minio:latest
+    container_name: deltakonkur_minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"     # S3 API
+      - "9001:9001"     # MinIO Console
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - deltakonkur_net
+
+
+  pusher:
+    image: oliverlundquist/pusher-local-dev-server:latest
+    container_name: deltakonkur_pusher
+    ports:
+      - "6001:6001"
+    restart: unless-stopped
+    networks:
+      - deltakonkur_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+networks:
+  deltakonkur_net:
+    driver: bridge
